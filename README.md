@@ -1,15 +1,24 @@
-# Redis-like Key-Value Database Clone
+# Redis-Style Key-Value Store with Primary-Backup Failover
 
-This is a simplified key-value database implementation similar to Redis. The focus was to create a simple protocol that can be implemented in complicated systems for disaster recovery to provide fault tolerance using a simple primary backup strategy. The inspiration to create this protocol was from [this](https://css.csail.mit.edu/6.824/2014/papers/bressoud-hypervisor.pdf) academic paper which implemented this idea in hypervisors to provide automatic disaster recovery in virtual machines. 
+A simplified Redis-style key-value database in Go, built to test a primary-backup replication protocol for disaster recovery.
 
-## Protocol and System Architecture
+## How it works
+- A **primary** server handles reads and writes.
+- A **backup** server is kept in sync through periodic handoffs of the primary's data.
+- A **ping server** manages both. It tracks which servers are alive, assigns the primary and backup roles, and promotes idle machines when one fails.
 
-The protocol was based on a periodic handoff of the primary server's data to a backup server kept in sync by a ping server. The ping server was the central manager of the two servers and would have the task of assigning roles to idle hardware. Although the ping server was a single point of failure if the protocol worked well a protocol like Paxos could be implemented for fault tolerance of the manager.
+| Component | Where |
+|---|---|
+| Key-value server (primary or backup role) | `src/database` |
+| Ping server (role manager) | `src/ping-server` |
 
-## Current State Of Project
+## Why
+The design follows the primary-backup approach in Bressoud and Schneider's paper on [hypervisor-based fault tolerance](https://css.csail.mit.edu/6.824/2014/papers/bressoud-hypervisor.pdf), a staple of MIT's 6.824 distributed-systems course. The goal was a protocol simple enough that a larger system could adopt it for automatic recovery.
 
-Although all the core logic was implemented and all test cases were passed, the protocol turned out to be overly complex and impractical. 
+## Results and lessons
+- All core logic is implemented, and every test case passes.
+- As more edge cases surfaced, the protocol grew more complex than a good protocol should. That was the main lesson.
+- The ping server is a single point of failure. A consensus protocol such as Paxos would remove it.
 
-Unfortunately, as more edge cases were found, the protocol's implementation became more and more complicated to the point where it is no longer feasible. A good protocol should stay relatively simple even with edge cases but this one became more and more complex.
-
-The last update to this project was in December 2019.
+## Background
+Built in 2019 during a research project guided by MIT's distributed-systems labs. It's a learning and research project, not production code.
